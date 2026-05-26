@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Pit Logger">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Pit Logger</title>
+<link href="https://fonts.googleapis.com/css2?family=Metal+Mania&family=Oswald:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html{-webkit-text-size-adjust:100%;height:100%;}
+body{background:#080808;font-family:'Oswald',sans-serif;color:#f0ece3;min-height:100vh;min-height:-webkit-fill-available;max-width:100vw;overflow-x:hidden;padding-top:env(safe-area-inset-top);}
+.header{background:#0d0d0d;border-bottom:2px solid #8b0000;padding:0.85rem 1rem;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50;}
+.logo{font-family:'Metal Mania',cursive;font-size:22px;color:#cc2200;letter-spacing:0.04em;text-shadow:0 0 20px rgba(180,20,0,0.3);}
+.logo span{color:#e0dcd5;font-size:10px;font-family:'Oswald',sans-serif;font-weight:300;letter-spacing:0.18em;display:block;margin-top:-3px;}
+.hstats{display:flex;gap:0.85rem;}
+.hstat{text-align:center;cursor:default;}
+.hstat.clickable{cursor:pointer;}
+.hstat-n{font-family:'Metal Mania',cursive;font-size:20px;color:#cc2200;line-height:1;}
+.hstat-n.blue{color:#4a9acc;}
+.hstat-l{font-size:9px;color:#e0dcd5;letter-spacing:0.12em;text-transform:uppercase;}
+.hstat-l.blue{color:#4a9acc;}
+.nav{background:#0d0d0d;display:flex;border-bottom:1px solid #1a1a1a;overflow-x:auto;-webkit-overflow-scrolling:touch;position:sticky;top:64px;z-index:49;}
+.nav::-webkit-scrollbar{display:none;}
+.nav-btn{flex:1;min-width:52px;background:none;border:none;border-bottom:3px solid transparent;color:#e0dcd5;font-family:'Oswald',sans-serif;font-size:10px;font-weight:400;letter-spacing:0.1em;text-transform:uppercase;padding:0.7rem 0.3rem;cursor:pointer;transition:color 0.2s,border-color 0.2s;white-space:nowrap;-webkit-appearance:none;}
+.nav-btn.on{color:#cc2200;border-bottom-color:#cc2200;}
+.view{display:none;padding:1rem;padding-bottom:calc(1rem + env(safe-area-inset-bottom));}
+.view.on{display:block;}
+.panel{background:#0d0d0d;border:1px solid #1e1e1e;border-left:3px solid #8b0000;padding:1rem;}
+.panel-title{font-family:'Metal Mania',cursive;font-size:16px;color:#cc2200;letter-spacing:0.06em;margin-bottom:0.9rem;padding-bottom:0.55rem;border-bottom:1px solid #1e1e1e;}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:0.55rem;margin-bottom:0.55rem;}
+.frow.full{grid-template-columns:1fr;}
+.fg{display:flex;flex-direction:column;gap:4px;}
+.fl{font-size:9px;color:#e0dcd5;letter-spacing:0.13em;text-transform:uppercase;}
+.fg input,.fg textarea,.fg select{background:#111;border:1px solid #1e1e1e;border-bottom:2px solid #2a2a2a;padding:0.55rem 0.65rem;color:#f0ece3;font-family:'Oswald',sans-serif;font-size:16px;font-weight:300;outline:none;transition:border-color 0.2s;border-radius:0;-webkit-appearance:none;appearance:none;width:100%;}
+.fg input:focus,.fg textarea:focus,.fg select:focus{border-color:#8b0000;border-bottom-color:#cc2200;}
+.fg textarea{resize:none;min-height:70px;font-size:15px;}
+.fg select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%238a8680'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:28px;}
+.fg select option{background:#111;}
+.bands-box,.tags-box{background:#111;border:1px solid #1e1e1e;border-bottom:2px solid #2a2a2a;padding:0.35rem 0.55rem;min-height:42px;display:flex;flex-wrap:wrap;gap:4px;align-items:center;transition:border-color 0.2s;}
+.bands-box:focus-within,.tags-box:focus-within{border-color:#8b0000;border-bottom-color:#cc2200;}
+.btag,.ebtag{background:#1a0500;border:1px solid #5a1500;color:#cc6644;font-size:11px;font-family:'Oswald',sans-serif;letter-spacing:0.06em;padding:4px 7px;display:flex;align-items:center;gap:3px;min-height:28px;}
+.btag-x,.ebtag-x{cursor:pointer;color:#8b3322;font-size:16px;line-height:1;padding:0 2px;}
+.band-inp,.tag-inp{background:transparent;border:none;color:#f0ece3;font-family:'Oswald',sans-serif;font-size:16px;outline:none;min-width:80px;flex:1;padding:3px 2px;min-height:28px;}
+.gtag,.egtag{background:#0a1a05;border:1px solid #2a5015;color:#6aaa44;font-size:11px;font-family:'Oswald',sans-serif;letter-spacing:0.06em;padding:4px 7px;display:flex;align-items:center;gap:3px;min-height:28px;}
+.gtag-x,.egtag-x{cursor:pointer;color:#3a7022;font-size:16px;line-height:1;padding:0 2px;}
+.stars-row{display:flex;gap:6px;padding-top:4px;}
+.star{background:none;border:none;cursor:pointer;font-size:28px;color:#6a6660;transition:color 0.1s;padding:2px;line-height:1;-webkit-appearance:none;min-width:36px;min-height:36px;display:flex;align-items:center;justify-content:center;}
+.star.on{color:#cc2200;}
+.toggle-row{display:flex;align-items:center;gap:10px;padding:0.3rem 0;}
+.toggle{position:relative;width:44px;height:26px;cursor:pointer;flex-shrink:0;}
+.toggle input{opacity:0;width:0;height:0;}
+.toggle-slider{position:absolute;inset:0;background:#1e1e1e;border:1px solid #2a2a2a;transition:0.2s;border-radius:13px;}
+.toggle input:checked+.toggle-slider{background:#8b0000;border-color:#cc2200;}
+.toggle-slider.blue-toggle{background:#1e1e1e;}
+.toggle input:checked+.toggle-slider.blue-toggle{background:#1a4a7a;border-color:#4a9acc;}
+.toggle-slider:before{content:'';position:absolute;width:18px;height:18px;left:3px;top:3px;background:#5a5550;transition:0.2s;border-radius:50%;}
+.toggle input:checked+.toggle-slider:before{transform:translateX(18px);background:#f0ece3;}
+.toggle-lbl{font-size:13px;color:#f0ece3;letter-spacing:0.08em;}
+.toggle-lbl.blue{color:#4a9acc;}
+.save-btn{margin-top:1rem;background:#8b0000;color:#f0ece3;border:none;border-bottom:3px solid #5a0000;padding:0.75rem 1.75rem;font-family:'Metal Mania',cursive;font-size:18px;letter-spacing:0.1em;cursor:pointer;display:block;width:100%;text-align:center;-webkit-appearance:none;border-radius:0;min-height:48px;}
+.save-btn:active{background:#aa0000;transform:translateY(1px);border-bottom-width:1px;}
+.controls{display:flex;gap:0.5rem;margin-bottom:0.85rem;flex-wrap:wrap;align-items:center;}
+.srch{background:#0d0d0d;border:1px solid #1e1e1e;border-bottom:2px solid #2a2a2a;padding:0.55rem 0.65rem;color:#f0ece3;font-family:'Oswald',sans-serif;font-size:16px;font-weight:300;outline:none;flex:1;min-width:140px;transition:border-color 0.2s;-webkit-appearance:none;border-radius:0;}
+.srch:focus{border-color:#8b0000;border-bottom-color:#cc2200;}
+.srt,.flt{background:#0d0d0d;border:1px solid #1e1e1e;border-bottom:2px solid #2a2a2a;padding:0.55rem 0.55rem;color:#e0dcd5;font-family:'Oswald',sans-serif;font-size:11px;letter-spacing:0.08em;text-transform:uppercase;outline:none;cursor:pointer;-webkit-appearance:none;appearance:none;border-radius:0;min-height:42px;padding-right:22px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0l4 5 4-5z' fill='%238a8680'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center;}
+.flt{color:#6aaa44;border-color:#2a5015;}
+.show-card{background:#0d0d0d;border:1px solid #1a1a1a;border-left:3px solid #8b0000;padding:0.75rem 0.85rem;margin-bottom:0.45rem;display:grid;grid-template-columns:52px 1fr auto;gap:0.65rem;align-items:center;cursor:pointer;-webkit-user-select:none;user-select:none;}
+.show-card:active{border-color:#cc2200;}
+.show-card.fest{border-left-color:#cc8800;}
+.show-card.upcoming{border-left-color:#1a6aaa;opacity:0.88;}
+.show-card.upcoming .dt-d{color:#4a9acc;}
+.show-card.upcoming .dt-mo{color:#1a6aaa;}
+.show-dt{text-align:center;padding-right:0.65rem;border-right:1px solid #1e1e1e;}
+.dt-mo{font-size:9px;color:#8b0000;letter-spacing:0.1em;text-transform:uppercase;}
+.dt-d{font-family:'Metal Mania',cursive;font-size:26px;color:#f0ece3;line-height:1;}
+.dt-y{font-size:9px;color:#7a7570;}
+.show-head{font-size:14px;font-weight:500;color:#f0ece3;letter-spacing:0.03em;margin-bottom:2px;}
+.show-rest{font-size:11px;color:#e0dcd5;margin-bottom:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.show-venue{font-size:10px;color:#cc6644;letter-spacing:0.04em;}
+.show-tags{display:flex;gap:3px;margin-top:3px;flex-wrap:wrap;}
+.stag{background:#0a1a05;border:1px solid #1a3a08;color:#4a8a34;font-size:9px;padding:1px 5px;}
+.fest-badge{background:#2a1a00;border:1px solid #5a3a00;color:#cc8800;font-size:9px;padding:1px 5px;}
+.upcoming-badge{background:#0a1a2a;border:1px solid #1a4a7a;color:#4a9acc;font-size:9px;padding:1px 5px;}
+.show-side{display:flex;flex-direction:column;align-items:flex-end;gap:5px;}
+.show-stars{font-size:11px;color:#cc2200;letter-spacing:-1px;}
+.del-btn{background:none;border:none;cursor:pointer;color:#6a6660;font-size:18px;padding:4px;min-width:32px;min-height:32px;display:flex;align-items:center;justify-content:center;}
+.del-btn:active{color:#cc2200;}
+.empty{text-align:center;padding:2.5rem 1rem;color:#6a6660;}
+.empty i{font-size:32px;display:block;margin-bottom:0.65rem;}
+.empty p{font-size:12px;}
+/* MODAL */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.92);z-index:100;align-items:flex-end;justify-content:center;}
+.modal-bg.on{display:flex;}
+.modal{background:#0d0d0d;border:1px solid #1e1e1e;border-top:3px solid #cc2200;width:100%;max-height:90vh;overflow-y:auto;-webkit-overflow-scrolling:touch;}
+.modal-header{padding:0.85rem 1rem;border-bottom:1px solid #1e1e1e;display:flex;justify-content:space-between;align-items:flex-start;position:sticky;top:0;background:#0d0d0d;z-index:1;}
+.modal-date{font-size:9px;color:#e0dcd5;letter-spacing:0.13em;text-transform:uppercase;margin-bottom:3px;}
+.modal-title{font-family:'Metal Mania',cursive;font-size:19px;color:#cc2200;letter-spacing:0.06em;}
+.modal-close{background:none;border:none;color:#e0dcd5;cursor:pointer;font-size:24px;padding:4px;line-height:1;min-width:36px;min-height:36px;display:flex;align-items:center;justify-content:center;}
+.modal-close:active{color:#cc2200;}
+.modal-body{padding:0.85rem 1rem;}
+.modal-sec{font-size:9px;color:#e0dcd5;letter-spacing:0.13em;text-transform:uppercase;margin:0.85rem 0 0.4rem;padding-bottom:0.3rem;border-bottom:1px solid #8b0000;}
+.modal-bands{display:flex;flex-wrap:wrap;gap:4px;}
+.modal-band{background:#1a0500;border:1px solid #5a1500;color:#cc6644;font-size:11px;padding:4px 9px;letter-spacing:0.06em;}
+.modal-stars{font-size:20px;color:#cc2200;letter-spacing:-1px;}
+.modal-notes{font-size:14px;color:#c0b7ae;font-weight:300;line-height:1.6;}
+.modal-venue{font-size:14px;color:#cc6644;}
+.modal-tags{display:flex;gap:4px;flex-wrap:wrap;}
+.modal-tag{background:#0a1a05;border:1px solid #1a3a08;color:#4a8a34;font-size:10px;padding:3px 8px;}
+.modal-btns{display:flex;gap:0.5rem;padding:0.85rem 1rem;border-top:1px solid #1e1e1e;padding-bottom:calc(0.85rem + env(safe-area-inset-bottom));flex-wrap:wrap;}
+.mbtn{background:none;border:1px solid #2a2a2a;color:#e0dcd5;font-family:'Oswald',sans-serif;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;padding:0.55rem 0.85rem;cursor:pointer;min-height:44px;-webkit-appearance:none;border-radius:0;}
+.mbtn:active{border-color:#8b0000;color:#cc2200;}
+.mbtn.edit{border-color:#4a2a8a;color:#9a7acc;}
+.mbtn.edit:active{border-color:#8a6acc;color:#aa8aee;}
+.mbtn.attended{border-color:#1a6aaa;color:#4a9acc;background:#0a1a2a;}
+.mbtn.attended:active{border-color:#4a9acc;color:#8acce0;}
+/* SETLIST */
+.setlist-wrap{background:#111;border:1px solid #1e1e1e;border-bottom:2px solid #2a2a2a;padding:0.5rem;}
+.setlist-band-row{display:flex;align-items:flex-start;gap:0.5rem;margin-bottom:0.4rem;}
+.setlist-band-label{font-size:11px;color:#cc6644;font-family:'Oswald',sans-serif;letter-spacing:0.06em;min-width:90px;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-top:0.45rem;flex-shrink:0;}
+.setlist-band-input{background:transparent;border:none;border-bottom:1px solid #2a2a2a;color:#f0ece3;font-family:'Oswald',sans-serif;font-size:13px;font-weight:300;outline:none;flex:1;padding:0.4rem 0.3rem;min-height:34px;-webkit-appearance:none;border-radius:0;width:100%;}
+.setlist-band-input:focus{border-bottom-color:#cc2200;}
+.setlist-hint{font-size:10px;color:#5a5550;margin-bottom:0.4rem;letter-spacing:0.05em;}
+.setlist-modal-row{margin-bottom:0.5rem;}
+.setlist-modal-band{font-size:11px;color:#cc6644;font-family:'Oswald',sans-serif;letter-spacing:0.08em;margin-bottom:2px;}
+.setlist-modal-note{font-size:13px;color:#c0b7ae;font-weight:300;line-height:1.5;}
+/* STATS */
+.stats-filters{display:flex;gap:0.5rem;margin-bottom:1rem;flex-wrap:wrap;align-items:center;}
+.stats-srch{background:#0d0d0d;border:1px solid #1e1e1e;border-bottom:2px solid #2a2a2a;padding:0.5rem 0.65rem;color:#f0ece3;font-family:'Oswald',sans-serif;font-size:16px;font-weight:300;outline:none;flex:1;min-width:140px;transition:border-color 0.2s;-webkit-appearance:none;border-radius:0;}
+.stats-srch:focus{border-color:#8b0000;border-bottom-color:#cc2200;}
+.stats-yr{background:#0d0d0d;border:1px solid #1e1e1e;border-bottom:2px solid #2a2a2a;padding:0.5rem 0.55rem;color:#e0dcd5;font-family:'Oswald',sans-serif;font-size:11px;letter-spacing:0.08em;text-transform:uppercase;outline:none;cursor:pointer;-webkit-appearance:none;appearance:none;border-radius:0;min-height:42px;padding-right:22px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0l4 5 4-5z' fill='%238a8680'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center;}
+.stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:0.55rem;margin-bottom:1.1rem;}
+.scard{background:#0d0d0d;border:1px solid #1a1a1a;border-top:2px solid #8b0000;padding:0.75rem;text-align:center;}
+.scard-n{font-family:'Metal Mania',cursive;font-size:30px;color:#cc2200;line-height:1;}
+.scard-l{font-size:9px;color:#e0dcd5;letter-spacing:0.13em;text-transform:uppercase;margin-top:3px;}
+.sec{font-size:9px;color:#e0dcd5;letter-spacing:0.18em;text-transform:uppercase;margin:1rem 0 0.5rem;padding-bottom:0.3rem;border-bottom:1px solid #8b0000;}
+.brow{display:flex;align-items:center;gap:7px;margin-bottom:7px;}
+.blbl{font-size:12px;color:#f0ece3;min-width:110px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:300;}
+.btrack{flex:1;background:#111;height:3px;}
+.bfill{height:100%;background:#8b0000;}
+.bcnt{font-size:10px;color:#e0dcd5;min-width:16px;text-align:right;}
+/* MILESTONES */
+.milestone{background:#0d0d0d;border:1px solid #1a1a1a;border-left:3px solid #cc8800;padding:0.65rem 0.85rem;margin-bottom:0.4rem;display:flex;align-items:center;gap:0.75rem;}
+.ms-icon{font-size:20px;width:28px;text-align:center;flex-shrink:0;}
+.ms-text{font-size:13px;color:#f0ece3;font-weight:300;}
+.ms-sub{font-size:10px;color:#e0dcd5;margin-top:2px;}
+/* MAP */
+.map-wrap{background:#0d0d0d;border:1px solid #1e1e1e;padding:0.75rem;}
+.map-notice{font-size:11px;color:#e0dcd5;margin-bottom:0.75rem;letter-spacing:0.05em;}
+.venue-list{display:grid;grid-template-columns:1fr 1fr;gap:0.4rem;}
+.venue-dot{background:#0d0d0d;border:1px solid #1a1a1a;padding:0.5rem 0.65rem;display:flex;align-items:center;gap:0.5rem;}
+.vdot{background:#8b0000;flex-shrink:0;}
+.vname{font-size:12px;color:#f0ece3;font-weight:300;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.vcnt{font-size:10px;color:#e0dcd5;margin-left:auto;flex-shrink:0;}
+/* WISHLIST */
+.wish-card{background:#0d0d0d;border:1px solid #1a1a1a;border-left:3px solid #4a2a8a;padding:0.75rem 0.85rem;margin-bottom:0.45rem;display:flex;align-items:center;justify-content:space-between;gap:0.5rem;}
+.wish-band{font-size:14px;font-weight:500;color:#f0ece3;letter-spacing:0.03em;}
+.wish-venue{font-size:11px;color:#9a7acc;margin-top:2px;}
+.wish-date{font-size:10px;color:#e0dcd5;margin-top:1px;}
+.wish-actions{display:flex;gap:0.4rem;flex-shrink:0;}
+.wish-btn{background:none;border:1px solid #2a2a2a;color:#e0dcd5;font-family:'Oswald',sans-serif;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;padding:0.45rem 0.65rem;cursor:pointer;min-height:40px;min-width:40px;display:flex;align-items:center;justify-content:center;gap:4px;-webkit-appearance:none;border-radius:0;}
+.wish-btn:active{border-color:#8b0000;color:#cc2200;}
+.wish-btn.go{border-color:#4a2a8a;color:#8a6acc;}
+.wish-btn.go:active{border-color:#8a6acc;color:#aa8aee;}
+/* EXPORT */
+.export-grid{display:grid;grid-template-columns:1fr 1fr;gap:0.55rem;}
+.exp-btn{background:#0d0d0d;border:1px solid #1e1e1e;border-bottom:2px solid #2a2a2a;padding:0.85rem 0.85rem;color:#f0ece3;font-family:'Oswald',sans-serif;font-size:11px;letter-spacing:0.08em;text-transform:uppercase;cursor:pointer;text-align:left;display:flex;align-items:center;gap:0.6rem;-webkit-appearance:none;border-radius:0;min-height:60px;width:100%;}
+.exp-btn:active{border-color:#8b0000;border-bottom-color:#cc2200;color:#cc2200;}
+.exp-btn i{font-size:18px;color:#8b0000;flex-shrink:0;}
+.exp-desc{font-size:9px;color:#e0dcd5;display:block;margin-top:2px;letter-spacing:0.05em;text-transform:none;}
+.exp-divider{grid-column:span 2;border:none;border-top:1px solid #1e1e1e;margin:0.25rem 0;}
+/* IMPORT */
+.import-section{margin-top:0.75rem;}
+.import-tabs{display:flex;gap:0;margin-bottom:0;}
+.import-tab{flex:1;background:#0d0d0d;border:1px solid #1e1e1e;border-bottom:none;color:#e0dcd5;font-family:'Oswald',sans-serif;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;padding:0.55rem 0.5rem;cursor:pointer;text-align:center;-webkit-appearance:none;border-radius:0;min-height:40px;transition:all 0.15s;}
+.import-tab.on{background:#1a0a2a;color:#9a7acc;border-color:#4a2a8a;}
+.import-tab:first-child{border-right:none;}
+.import-box{background:#0d0d0d;border:1px solid #4a2a8a;padding:1rem;grid-column:span 2;}
+.import-box-inner{display:none;}
+.import-box-inner.on{display:block;}
+.import-field{display:flex;flex-direction:column;gap:4px;margin-bottom:0.65rem;}
+.import-field label{font-size:9px;color:#e0dcd5;letter-spacing:0.13em;text-transform:uppercase;}
+.import-field select{background:#111;border:1px solid #1e1e1e;border-bottom:2px solid #2a2a2a;padding:0.5rem 0.65rem;color:#f0ece3;font-family:'Oswald',sans-serif;font-size:14px;outline:none;-webkit-appearance:none;appearance:none;border-radius:0;width:100%;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%238a8680'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:28px;}
+.import-hint{font-size:11px;color:#8a8680;line-height:1.5;margin-bottom:0.75rem;}
+.import-hint strong{color:#9a7acc;}
+.import-file-btn{background:#111;border:1px dashed #4a2a8a;padding:1rem;color:#9a7acc;font-family:'Oswald',sans-serif;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;cursor:pointer;text-align:center;display:block;width:100%;position:relative;min-height:56px;-webkit-appearance:none;border-radius:0;}
+.import-file-btn input[type=file]{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;}
+.import-preview{margin-top:0.65rem;background:#111;border:1px solid #1e1e1e;padding:0.65rem;font-size:11px;color:#e0dcd5;line-height:1.6;display:none;max-height:120px;overflow-y:auto;}
+.import-preview.on{display:block;}
+.import-confirm-btn{margin-top:0.65rem;background:#4a2a8a;color:#f0ece3;border:none;border-bottom:2px solid #2a1a5a;padding:0.65rem 1rem;font-family:'Metal Mania',cursive;font-size:16px;letter-spacing:0.1em;cursor:pointer;display:none;width:100%;text-align:center;-webkit-appearance:none;border-radius:0;min-height:44px;}
+.import-confirm-btn.on{display:block;}
+.import-confirm-btn:active{background:#6a4aaa;}
+/* EDIT MODAL */
+.edit-modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.92);z-index:200;align-items:flex-end;justify-content:center;}
+.edit-modal-bg.on{display:flex;}
+.edit-modal{background:#0d0d0d;border:1px solid #1e1e1e;border-top:3px solid #9a7acc;width:100%;max-height:92vh;overflow-y:auto;-webkit-overflow-scrolling:touch;}
+.edit-modal-header{padding:0.85rem 1rem;border-bottom:1px solid #1e1e1e;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:#0d0d0d;z-index:1;}
+.edit-modal-title{font-family:'Metal Mania',cursive;font-size:17px;color:#9a7acc;letter-spacing:0.06em;}
+.edit-close{background:none;border:none;color:#e0dcd5;cursor:pointer;font-size:24px;padding:4px;min-width:36px;min-height:36px;display:flex;align-items:center;justify-content:center;}
+.edit-close:active{color:#cc2200;}
+.edit-body{padding:0.85rem 1rem;padding-bottom:calc(0.85rem + env(safe-area-inset-bottom));}
+.update-btn{margin-top:1rem;background:#4a2a8a;color:#f0ece3;border:none;border-bottom:3px solid #2a1a5a;padding:0.75rem 1.75rem;font-family:'Metal Mania',cursive;font-size:18px;letter-spacing:0.1em;cursor:pointer;display:block;width:100%;text-align:center;-webkit-appearance:none;border-radius:0;min-height:48px;}
+.update-btn:active{background:#6a4aaa;transform:translateY(1px);border-bottom-width:1px;}
+.toast{position:fixed;bottom:calc(1.25rem + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%) translateY(14px);background:#8b0000;color:#f0ece3;padding:0.55rem 1.1rem;font-family:'Oswald',sans-serif;font-size:12px;letter-spacing:0.08em;border-bottom:3px solid #5a0000;opacity:0;transition:all 0.25s;pointer-events:none;z-index:999;white-space:nowrap;}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">Pit Logger<span>concert journal</span></div>
+  <div class="hstats">
+    <div class="hstat"><div class="hstat-n" id="h-shows">0</div><div class="hstat-l">Shows</div></div>
+    <div class="hstat"><div class="hstat-n" id="h-bands">0</div><div class="hstat-l">Artists</div></div>
+    <div class="hstat"><div class="hstat-n" id="h-venues">0</div><div class="hstat-l">Venues</div></div>
+    <div class="hstat clickable" onclick="goUpcoming()"><div class="hstat-n blue" id="h-upcoming">0</div><div class="hstat-l blue">Upcoming</div></div>
+  </div>
+</div>
+<div class="nav">
+  <button class="nav-btn on" onclick="go('add',this)"><i class="ti ti-plus"></i> Log</button>
+  <button class="nav-btn" onclick="go('list',this)"><i class="ti ti-list"></i> Shows</button>
+  <button class="nav-btn" onclick="go('stats',this)"><i class="ti ti-chart-bar"></i> Stats</button>
+  <button class="nav-btn" onclick="go('milestones',this)"><i class="ti ti-trophy"></i> Miles</button>
+  <button class="nav-btn" onclick="go('map',this)"><i class="ti ti-map"></i> Map</button>
+  <button class="nav-btn" onclick="go('wish',this)"><i class="ti ti-bookmark"></i> Wish</button>
+  <button class="nav-btn" onclick="go('export',this)"><i class="ti ti-download"></i> Export</button>
+</div>
+
+<!-- LOG -->
+<div class="view on" id="v-add">
+<div class="panel">
+  <div class="panel-title">Log a Show</div>
+  <div class="frow">
+    <div class="fg"><label class="fl">Date</label><input type="date" id="f-date"></div>
+    <div class="fg"><label class="fl">Venue</label><input type="text" id="f-venue" placeholder="The Fillmore" autocomplete="off" autocorrect="off" spellcheck="false"></div>
+  </div>
+  <div class="frow full">
+    <div class="fg">
+      <label class="fl">Bands — tap Enter or comma to add</label>
+      <div class="bands-box" id="bands-box" onclick="document.getElementById('binp').focus()">
+        <input class="band-inp" id="binp" placeholder="Type band name..." autocomplete="off" autocorrect="off" spellcheck="false">
+      </div>
+    </div>
+  </div>
+  <div class="frow">
+    <div class="fg"><label class="fl">City</label><input type="text" id="f-city" placeholder="Washington DC" autocomplete="off"></div>
+    <div class="fg"><label class="fl">Venue type</label>
+      <select id="f-vtype">
+        <option value="">Select...</option>
+        <option value="club">Club / small venue</option>
+        <option value="theater">Theater</option>
+        <option value="arena">Arena</option>
+        <option value="outdoor">Outdoor / amphitheater</option>
+        <option value="festival">Festival grounds</option>
+        <option value="other">Other</option>
+      </select>
+    </div>
+  </div>
+  <div class="frow full">
+    <div class="fg">
+      <label class="fl">Genre tags — tap Enter or comma to add</label>
+      <div class="tags-box" id="tags-box" onclick="document.getElementById('tinp').focus()">
+        <input class="tag-inp" id="tinp" placeholder="e.g. power metal, metalcore..." autocomplete="off" autocorrect="off" spellcheck="false">
+      </div>
+    </div>
+  </div>
+  <div class="frow">
+    <div class="fg"><label class="fl">Rating</label>
+      <div class="stars-row" id="stars">
+        <button class="star" data-v="1" onclick="rate(1)">★</button>
+        <button class="star" data-v="2" onclick="rate(2)">★</button>
+        <button class="star" data-v="3" onclick="rate(3)">★</button>
+        <button class="star" data-v="4" onclick="rate(4)">★</button>
+        <button class="star" data-v="5" onclick="rate(5)">★</button>
+      </div>
+    </div>
+    <div class="fg"><label class="fl">Flags</label>
+      <div class="toggle-row"><label class="toggle"><input type="checkbox" id="f-fest"><span class="toggle-slider"></span></label><span class="toggle-lbl">Festival</span></div>
+      <div class="toggle-row"><label class="toggle"><input type="checkbox" id="f-upcoming"><span class="toggle-slider blue-toggle"></span></label><span class="toggle-lbl blue">Upcoming</span></div>
+    </div>
+  </div>
+  <div class="frow full">
+    <div class="fg"><label class="fl">Notes</label><textarea id="f-notes" placeholder="Best riff, crowd energy, circle pit..." autocorrect="on"></textarea></div>
+  </div>
+  <div class="frow full" id="f-setlist-wrap" style="display:none;">
+    <div class="fg">
+      <label class="fl">Setlist notes <span style="color:#5a5550;text-transform:none;letter-spacing:0;">(per band)</span></label>
+      <div class="setlist-wrap" id="f-setlist-inner"><div class="setlist-hint">Add notes per band — songs played, highlights...</div></div>
+    </div>
+  </div>
+  <button class="save-btn" onclick="addShow()">Carve It In Stone</button>
+</div>
+</div>
+
+<!-- LIST -->
+<div class="view" id="v-list">
+  <div class="controls">
+    <input class="srch" id="srch" placeholder="Search bands, venues, tags..." oninput="renderList()" autocorrect="off" autocomplete="off" spellcheck="false">
+    <select class="srt" id="srt" onchange="renderList()">
+      <option value="date-desc">Newest</option>
+      <option value="date-asc">Oldest</option>
+      <option value="rating">Top rated</option>
+    </select>
+    <select class="flt" id="flt-genre" onchange="renderList()"><option value="">All genres</option></select>
+    <select class="flt" id="flt-type" onchange="renderList()">
+      <option value="">All types</option>
+      <option value="upcoming">Upcoming</option>
+      <option value="past">Past only</option>
+      <option value="festival">Festivals</option>
+      <option value="show">Shows only</option>
+    </select>
+  </div>
+  <div id="show-list"></div>
+</div>
+
+<!-- STATS -->
+<div class="view" id="v-stats">
+  <div class="stats-filters">
+    <input class="stats-srch" id="stats-srch" placeholder="Filter by artist or venue..." oninput="renderStats()" autocorrect="off" autocomplete="off" spellcheck="false">
+    <select class="stats-yr" id="stats-yr-from" onchange="renderStats()"><option value="">From year</option></select>
+    <select class="stats-yr" id="stats-yr-to" onchange="renderStats()"><option value="">To year</option></select>
+  </div>
+  <div class="stat-row">
+    <div class="scard"><div class="scard-n" id="s-shows">0</div><div class="scard-l">Shows</div></div>
+    <div class="scard"><div class="scard-n" id="s-bands">0</div><div class="scard-l">Artists</div></div>
+    <div class="scard"><div class="scard-n" id="s-venues">0</div><div class="scard-l">Venues</div></div>
+  </div>
+  <div class="sec">Most seen artists</div><div id="st-bands"></div>
+  <div class="sec">Favorite venues</div><div id="st-venues"></div>
+  <div class="sec">Shows by year</div><div id="st-years"></div>
+  <div class="sec">Top genres</div><div id="st-genres"></div>
+</div>
+
+<!-- MILESTONES -->
+<div class="view" id="v-milestones"><div id="milestones-list"></div></div>
+
+<!-- MAP -->
+<div class="view" id="v-map">
+  <div class="map-wrap">
+    <div class="map-notice"><i class="ti ti-map-pin" style="font-size:11px;margin-right:4px;"></i>Venues attended — sorted by visit count</div>
+    <div class="venue-list" id="venue-map"></div>
+  </div>
+</div>
+
+<!-- WISHLIST -->
+<div class="view" id="v-wish">
+  <div class="panel" style="margin-bottom:1rem;">
+    <div class="panel-title">Add to Wishlist</div>
+    <div class="frow full"><div class="fg"><label class="fl">Artist / Show</label><input type="text" id="w-band" placeholder="Band or event name" autocorrect="off"></div></div>
+    <div class="frow">
+      <div class="fg"><label class="fl">Venue</label><input type="text" id="w-venue" placeholder="Venue name" autocorrect="off"></div>
+      <div class="fg"><label class="fl">Date (if known)</label><input type="date" id="w-date"></div>
+    </div>
+    <button class="save-btn" onclick="addWish()">Add to List</button>
+  </div>
+  <div id="wish-list"></div>
+</div>
+
+<!-- EXPORT -->
+<div class="view" id="v-export">
+  <div class="export-grid">
+    <button class="exp-btn" onclick="exportCSV()"><i class="ti ti-table-export"></i><span>CSV<span class="exp-desc">Spreadsheet-ready</span></span></button>
+    <button class="exp-btn" onclick="exportJSON()"><i class="ti ti-brackets"></i><span>JSON<span class="exp-desc">Full backup</span></span></button>
+    <button class="exp-btn" onclick="exportTXT()"><i class="ti ti-file-text"></i><span>Text<span class="exp-desc">Human-readable</span></span></button>
+    <button class="exp-btn" onclick="copyMarkdown()"><i class="ti ti-clipboard"></i><span>Markdown<span class="exp-desc">Copy to clipboard</span></span></button>
+    <hr class="exp-divider">
+    <div class="import-section" style="grid-column:span 2;">
+      <div style="font-size:9px;color:#e0dcd5;letter-spacing:0.15em;text-transform:uppercase;margin-bottom:0.5rem;">Import data</div>
+      <div class="import-tabs">
+        <button class="import-tab on" onclick="switchImportTab('json',this)"><i class="ti ti-brackets"></i> JSON backup</button>
+        <button class="import-tab" onclick="switchImportTab('excel',this)"><i class="ti ti-table"></i> Excel / CSV</button>
+      </div>
+      <div class="import-box">
+        <div class="import-box-inner on" id="import-json">
+          <div class="import-hint">Restores a full backup. <strong>Replaces all current data.</strong></div>
+          <button class="import-file-btn"><input type="file" accept=".json,application/json" onchange="importJSON(event)"><i class="ti ti-upload" style="font-size:18px;display:block;margin-bottom:4px;"></i>Choose pit-log.json file</button>
+        </div>
+        <div class="import-box-inner" id="import-excel">
+          <div class="import-hint">Import from Excel or CSV. <strong>Original spreadsheet:</strong> one band per row. <strong>Pit Logger CSV:</strong> auto-detected.</div>
+          <div class="import-field"><label>Merge or replace?</label><select id="xl-merge"><option value="merge">Merge — add new, keep existing</option><option value="replace">Replace — overwrite all data</option></select></div>
+          <div id="xl-col-map" style="display:none;">
+            <div style="font-size:9px;color:#9a7acc;letter-spacing:0.12em;text-transform:uppercase;margin-bottom:0.5rem;">Map your columns</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;margin-bottom:0.65rem;">
+              <div class="import-field"><label>Band(s)</label><select id="xl-col-band"></select></div>
+              <div class="import-field"><label>Date</label><select id="xl-col-date"></select></div>
+              <div class="import-field"><label>Venue</label><select id="xl-col-venue"></select></div>
+              <div class="import-field"><label>City (optional)</label><select id="xl-col-city"><option value="">(none)</option></select></div>
+              <div class="import-field"><label>Notes (optional)</label><select id="xl-col-notes"><option value="">(none)</option></select></div>
+              <div class="import-field"><label>Rating (optional)</label><select id="xl-col-rating"><option value="">(none)</option></select></div>
+            </div>
+            <div class="import-field"><label>Format</label><select id="xl-band-format"><option value="oneperrow">One band per row (original spreadsheet style)</option><option value="combined">Bands semicolon-separated (Pit Logger CSV style)</option></select></div>
+          </div>
+          <button class="import-file-btn"><input type="file" accept=".xlsx,.xls,.csv" onchange="loadSpreadsheet(event)"><i class="ti ti-table-import" style="font-size:18px;display:block;margin-bottom:4px;"></i>Choose .xlsx, .xls, or .csv file</button>
+          <div class="import-preview" id="xl-preview"></div>
+          <button class="import-confirm-btn" id="xl-confirm" onclick="confirmSpreadsheetImport()">Import Shows</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DETAIL MODAL -->
+<div class="modal-bg" id="modal" onclick="closeModal(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <div><div class="modal-date" id="m-date"></div><div class="modal-title" id="m-title"></div></div>
+      <button class="modal-close" onclick="closeModalDirect()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="sec">Lineup</div><div class="modal-bands" id="m-bands"></div>
+      <div class="sec">Venue</div><div class="modal-venue" id="m-venue"></div>
+      <div id="m-tags-sec" style="display:none"><div class="sec">Genre tags</div><div class="modal-tags" id="m-tags"></div></div>
+      <div id="m-rating-sec" style="display:none"><div class="sec">Rating</div><div class="modal-stars" id="m-stars"></div></div>
+      <div id="m-notes-sec" style="display:none"><div class="sec">Notes</div><div class="modal-notes" id="m-notes"></div></div>
+      <div id="m-setlist-sec" style="display:none"><div class="sec">Setlist notes</div><div id="m-setlist"></div></div>
+    </div>
+    <div class="modal-btns">
+      <button class="mbtn attended" id="m-attended-btn" style="display:none" onclick="markAttended()"><i class="ti ti-check"></i> Mark as attended</button>
+      <button class="mbtn edit" id="m-edit-btn">Edit</button>
+      <button class="mbtn" id="m-del-btn">Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT MODAL -->
+<div class="edit-modal-bg" id="edit-modal" onclick="closeEditModal(event)">
+  <div class="edit-modal">
+    <div class="edit-modal-header"><div class="edit-modal-title">Edit Show</div><button class="edit-close" onclick="closeEditModalDirect()">×</button></div>
+    <div class="edit-body">
+      <div class="frow">
+        <div class="fg"><label class="fl">Date</label><input type="date" id="e-date"></div>
+        <div class="fg"><label class="fl">Venue</label><input type="text" id="e-venue" autocomplete="off" autocorrect="off" spellcheck="false"></div>
+      </div>
+      <div class="frow full">
+        <div class="fg"><label class="fl">Bands</label>
+          <div class="bands-box" id="e-bands-box" onclick="document.getElementById('ebinp').focus()">
+            <input class="band-inp" id="ebinp" placeholder="Type band name..." autocomplete="off" autocorrect="off" spellcheck="false">
+          </div>
+        </div>
+      </div>
+      <div class="frow">
+        <div class="fg"><label class="fl">City</label><input type="text" id="e-city" autocomplete="off"></div>
+        <div class="fg"><label class="fl">Venue type</label>
+          <select id="e-vtype"><option value="">Select...</option><option value="club">Club / small venue</option><option value="theater">Theater</option><option value="arena">Arena</option><option value="outdoor">Outdoor / amphitheater</option><option value="festival">Festival grounds</option><option value="other">Other</option></select>
+        </div>
+      </div>
+      <div class="frow full">
+        <div class="fg"><label class="fl">Genre tags</label>
+          <div class="tags-box" id="e-tags-box" onclick="document.getElementById('etinp').focus()">
+            <input class="tag-inp" id="etinp" placeholder="e.g. power metal..." autocomplete="off" autocorrect="off" spellcheck="false">
+          </div>
+        </div>
+      </div>
+      <div class="frow">
+        <div class="fg"><label class="fl">Rating</label>
+          <div class="stars-row" id="e-stars">
+            <button class="star" data-v="1" onclick="eRate(1)">★</button><button class="star" data-v="2" onclick="eRate(2)">★</button><button class="star" data-v="3" onclick="eRate(3)">★</button><button class="star" data-v="4" onclick="eRate(4)">★</button><button class="star" data-v="5" onclick="eRate(5)">★</button>
+          </div>
+        </div>
+        <div class="fg"><label class="fl">Flags</label>
+          <div class="toggle-row"><label class="toggle"><input type="checkbox" id="e-fest"><span class="toggle-slider"></span></label><span class="toggle-lbl">Festival</span></div>
+          <div class="toggle-row"><label class="toggle"><input type="checkbox" id="e-upcoming"><span class="toggle-slider blue-toggle"></span></label><span class="toggle-lbl blue">Upcoming</span></div>
+        </div>
+      </div>
+      <div class="frow full">
+        <div class="fg"><label class="fl">Notes</label><textarea id="e-notes" autocorrect="on"></textarea></div>
+      </div>
+      <div class="frow full" id="e-setlist-wrap" style="display:none;">
+        <div class="fg">
+          <label class="fl">Setlist notes <span style="color:#5a5550;text-transform:none;letter-spacing:0;">(per band)</span></label>
+          <div class="setlist-wrap" id="e-setlist-inner"><div class="setlist-hint">Add notes per band...</div></div>
+        </div>
+      </div>
+      <button class="update-btn" onclick="saveEdit()">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let shows=[],wishes=[],rating=0,bands=[],tags=[],editId=null,eBands=[],eTags=[],eRating=0,xlRows=[],currentModalId=null;
+
+function load(){
+  try{const r=localStorage.getItem('pitlog-v2');if(r)shows=JSON.parse(r);}catch(e){shows=[];}
+  try{const r=localStorage.getItem('pitlog-wish');if(r)wishes=JSON.parse(r);}catch(e){wishes=[];}
+  sync();renderList();renderStats();renderGenreFilter();populateStatsYears();
+}
+function save(){try{localStorage.setItem('pitlog-v2',JSON.stringify(shows));}catch(e){toast('Save failed.');}}
+function saveWish(){try{localStorage.setItem('pitlog-wish',JSON.stringify(wishes));}catch(e){}}
+
+function go(id,btn){
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('on'));
+  document.getElementById('v-'+id).classList.add('on');
+  if(id==='stats'){renderStats();populateStatsYears();}
+  if(id==='list'){renderList();renderGenreFilter();}
+  if(id==='milestones')renderMilestones();
+  if(id==='map')renderMap();
+  if(id==='wish')renderWish();
+}
+
+function goUpcoming(){
+  go('list',document.querySelectorAll('.nav-btn')[1]);
+  document.getElementById('flt-type').value='upcoming';
+  renderList();
+}
+
+function rate(v){rating=v;document.querySelectorAll('#stars .star').forEach(s=>s.classList.toggle('on',+s.dataset.v<=v));}
+function eRate(v){eRating=v;document.querySelectorAll('#e-stars .star').forEach(s=>s.classList.toggle('on',+s.dataset.v<=v));}
+
+// ── Tag inputs ────────────────────────────────────────────────────────────
+function setupTagInput(inputId,boxId,arrFn,cls,clsX,onChangeCb){
+  const inp=document.getElementById(inputId);
+  inp.addEventListener('keydown',e=>{
+    const arr=arrFn();
+    if(e.key==='Enter'||e.key===','){
+      e.preventDefault();
+      const v=inp.value.replace(',','').trim();
+      if(v&&!arr.includes(v)){arr.push(v);drawTagsFor(boxId,arr,inputId,cls,clsX);}
+      inp.value='';
+      if(onChangeCb)onChangeCb();
+    } else if(e.key==='Backspace'&&!inp.value&&arr.length){
+      arr.pop();drawTagsFor(boxId,arr,inputId,cls,clsX);
+      if(onChangeCb)onChangeCb();
+    }
+  });
+}
+
+function drawTagsFor(boxId,arr,inputId,cls,clsX){
+  const box=document.getElementById(boxId);
+  box.querySelectorAll('.'+cls).forEach(t=>t.remove());
+  const inp=document.getElementById(inputId);
+  arr.forEach((b,i)=>{
+    const t=document.createElement('span');t.className=cls;
+    t.innerHTML=b+'<span class="'+clsX+'" onclick="removeTag(\''+boxId+'\',\''+inputId+'\','+i+',\''+cls+'\',\''+clsX+'\')">×</span>';
+    box.insertBefore(t,inp);
+  });
+  if(boxId==='bands-box')renderSetlistInputs('f',bands,null);
+  if(boxId==='e-bands-box')renderSetlistInputs('e',eBands,editId?(shows.find(x=>x.id===editId)||{}).setlist||null:null);
+}
+
+function removeTag(boxId,inputId,i,cls,clsX){
+  const arr=boxId==='bands-box'?bands:boxId==='e-bands-box'?eBands:tags;
+  // tags-box is different
+  if(boxId==='tags-box'||boxId==='e-tags-box'){const ta=boxId==='tags-box'?tags:eTags;ta.splice(i,1);drawTagsFor(boxId,ta,inputId,cls,clsX);}
+  else{arr.splice(i,1);drawTagsFor(boxId,arr,inputId,cls,clsX);}
+}
+
+setupTagInput('binp','bands-box',()=>bands,'btag','btag-x',()=>renderSetlistInputs('f',bands,null));
+setupTagInput('tinp','tags-box',()=>tags,'gtag','gtag-x',null);
+setupTagInput('ebinp','e-bands-box',()=>eBands,'ebtag','ebtag-x',()=>renderSetlistInputs('e',eBands,editId?(shows.find(x=>x.id===editId)||{}).setlist||null:null));
+setupTagInput('etinp','e-tags-box',()=>eTags,'egtag','egtag-x',null);
+
+// ── Setlist ───────────────────────────────────────────────────────────────
+function renderSetlistInputs(prefix,bandsArr,existingSetlist){
+  const wrap=document.getElementById(prefix+'-setlist-wrap');
+  const inner=document.getElementById(prefix+'-setlist-inner');
+  if(!bandsArr||!bandsArr.length){wrap.style.display='none';return;}
+  wrap.style.display='';
+  inner.innerHTML='<div class="setlist-hint">Add notes per band — songs played, highlights...</div>'+
+    bandsArr.map((b,i)=>'<div class="setlist-band-row"><div class="setlist-band-label" title="'+b+'">'+b+'</div>'+
+      '<input class="setlist-band-input" id="'+prefix+'-sl-'+i+'" placeholder="Songs, highlights..." value="'+
+      (existingSetlist&&existingSetlist[b]?existingSetlist[b].replace(/"/g,'&quot;'):'')+'" autocorrect="on"></div>'
+    ).join('');
+}
+
+function collectSetlist(prefix,bandsArr){
+  const sl={};
+  bandsArr.forEach((b,i)=>{const el=document.getElementById(prefix+'-sl-'+i);if(el&&el.value.trim())sl[b]=el.value.trim();});
+  return Object.keys(sl).length?sl:null;
+}
+
+// ── Add show ──────────────────────────────────────────────────────────────
+function addShow(){
+  const date=document.getElementById('f-date').value;
+  const venue=document.getElementById('f-venue').value.trim();
+  const binpVal=document.getElementById('binp').value.trim();
+  if(binpVal&&!bands.includes(binpVal)){bands.push(binpVal);document.getElementById('binp').value='';drawTagsFor('bands-box',bands,'binp','btag','btag-x');}
+  if(!date||!venue||!bands.length){toast('Fill in date, venue, and at least one band.');return;}
+  const setlist=collectSetlist('f',bands);
+  shows.push({id:Date.now(),date,venue,city:document.getElementById('f-city').value.trim(),vtype:document.getElementById('f-vtype').value,bands:[...bands],tags:[...tags],rating,festival:document.getElementById('f-fest').checked,upcoming:document.getElementById('f-upcoming').checked,notes:document.getElementById('f-notes').value.trim(),setlist});
+  save();toast('Etched into the record \uD83E\uDD18');
+  ['f-date','f-venue','f-city','f-notes'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('f-vtype').value='';
+  document.getElementById('f-fest').checked=false;
+  document.getElementById('f-upcoming').checked=false;
+  bands.length=0;tags.length=0;rating=0;
+  drawTagsFor('bands-box',bands,'binp','btag','btag-x');
+  drawTagsFor('tags-box',tags,'tinp','gtag','gtag-x');
+  document.querySelectorAll('#stars .star').forEach(s=>s.classList.remove('on'));
+  document.getElementById('f-setlist-wrap').style.display='none';
+  sync();renderGenreFilter();populateStatsYears();
+}
+
+function del(id){
+  shows=shows.filter(s=>s.id!==id);
+  save();renderList();renderStats();sync();toast('Show removed.');
+  closeModalDirect();
+}
+
+function sync(){
+  document.getElementById('h-shows').textContent=shows.length;
+  document.getElementById('h-bands').textContent=new Set(shows.flatMap(s=>s.bands)).size;
+  document.getElementById('h-venues').textContent=new Set(shows.map(s=>s.venue)).size;
+  document.getElementById('h-upcoming').textContent=shows.filter(s=>s.upcoming).length;
+}
+
+// ── Mark attended (one tap) ───────────────────────────────────────────────
+function markAttended(){
+  const s=shows.find(x=>x.id===currentModalId);
+  if(!s)return;
+  s.upcoming=false;
+  save();sync();renderList();
+  document.getElementById('m-attended-btn').style.display='none';
+  document.getElementById('m-date').innerHTML=document.getElementById('m-date').textContent;
+  toast('Show marked as attended! \uD83E\uDD18');
+}
+
+// ── List ──────────────────────────────────────────────────────────────────
+function renderGenreFilter(){
+  const sel=document.getElementById('flt-genre');const cur=sel.value;
+  const genres=[...new Set(shows.flatMap(s=>s.tags||[]))].sort();
+  sel.innerHTML='<option value="">All genres</option>'+genres.map(g=>'<option value="'+g+'"'+(g===cur?' selected':'')+'>'+g+'</option>').join('');
+}
+
+function renderList(){
+  const q=(document.getElementById('srch').value||'').toLowerCase();
+  const srt=document.getElementById('srt').value;
+  const genre=document.getElementById('flt-genre').value;
+  const ftype=document.getElementById('flt-type').value;
+  let list=shows.filter(s=>{
+    if(q&&!s.bands.some(b=>b.toLowerCase().includes(q))&&!s.venue.toLowerCase().includes(q)&&!(s.tags||[]).some(t=>t.toLowerCase().includes(q))&&!(s.city||'').toLowerCase().includes(q))return false;
+    if(genre&&!(s.tags||[]).includes(genre))return false;
+    if(ftype==='festival'&&!s.festival)return false;
+    if(ftype==='show'&&s.festival)return false;
+    if(ftype==='upcoming'&&!s.upcoming)return false;
+    if(ftype==='past'&&s.upcoming)return false;
+    return true;
+  });
+  if(srt==='date-desc')list.sort((a,b)=>b.date.localeCompare(a.date));
+  else if(srt==='date-asc')list.sort((a,b)=>a.date.localeCompare(b.date));
+  else list.sort((a,b)=>(b.rating||0)-(a.rating||0));
+  const el=document.getElementById('show-list');
+  if(!list.length){el.innerHTML='<div class="empty"><i class="ti ti-guitar-pick"></i><p>'+(q||genre||ftype?'No shows match your filters.':'No shows yet. Log your first one.')+'</p></div>';return;}
+  el.innerHTML=list.map(s=>{
+    const d=new Date(s.date+'T00:00:00');
+    const mo=d.toLocaleString('default',{month:'short'}).toUpperCase();
+    const dy=d.getDate();const yr=d.getFullYear();
+    const stars=s.rating?'★'.repeat(s.rating)+'☆'.repeat(5-s.rating):'';
+    const head=s.bands[0]||'';const rest=s.bands.slice(1).join(' · ');
+    const tagHtml=(s.tags||[]).map(t=>'<span class="stag">'+t+'</span>').join('');
+    const festBadge=s.festival?'<span class="fest-badge">FESTIVAL</span>':'';
+    const upBadge=s.upcoming?'<span class="upcoming-badge">UPCOMING</span>':'';
+    const cls='show-card'+(s.festival?' fest':'')+(s.upcoming?' upcoming':'');
+    return '<div class="'+cls+'" onclick="openModal('+s.id+')">'+
+      '<div class="show-dt"><div class="dt-mo">'+mo+'</div><div class="dt-d">'+dy+'</div><div class="dt-y">'+yr+'</div></div>'+
+      '<div style="overflow:hidden;min-width:0;"><div class="show-head">'+head+'</div>'+
+      (rest?'<div class="show-rest">'+rest+'</div>':'')+
+      '<div class="show-venue">'+s.venue+(s.city?', '+s.city:'')+'</div>'+
+      ((tagHtml||festBadge||upBadge)?'<div class="show-tags">'+festBadge+upBadge+tagHtml+'</div>':'')+
+      '</div>'+
+      '<div class="show-side">'+
+      (stars?'<div class="show-stars">'+stars+'</div>':'')+
+      '<button class="del-btn" onclick="event.stopPropagation();del('+s.id+')" aria-label="Remove"><i class="ti ti-x"></i></button>'+
+      '</div></div>';
+  }).join('');
+}
+
+// ── Detail modal ──────────────────────────────────────────────────────────
+function openModal(id){
+  const s=shows.find(x=>x.id===id);if(!s)return;
+  currentModalId=id;
+  const d=new Date(s.date+'T00:00:00');
+  let dateStr=d.toLocaleDateString('default',{weekday:'long',year:'numeric',month:'long',day:'numeric'}).toUpperCase();
+  if(s.upcoming)dateStr+=' <span class="upcoming-badge" style="font-size:10px;padding:2px 7px;">UPCOMING</span>';
+  document.getElementById('m-date').innerHTML=dateStr;
+  document.getElementById('m-title').textContent=s.bands[0]||s.venue;
+  document.getElementById('m-bands').innerHTML=s.bands.map(b=>'<span class="modal-band">'+b+'</span>').join('');
+  document.getElementById('m-venue').textContent=s.venue+(s.city?', '+s.city:'');
+  const tagsEl=document.getElementById('m-tags-sec');
+  if((s.tags||[]).length){tagsEl.style.display='';document.getElementById('m-tags').innerHTML=(s.tags||[]).map(t=>'<span class="modal-tag">'+t+'</span>').join('');}else tagsEl.style.display='none';
+  const ratEl=document.getElementById('m-rating-sec');
+  if(s.rating){ratEl.style.display='';document.getElementById('m-stars').textContent='★'.repeat(s.rating)+'☆'.repeat(5-s.rating);}else ratEl.style.display='none';
+  const notEl=document.getElementById('m-notes-sec');
+  if(s.notes){notEl.style.display='';document.getElementById('m-notes').textContent=s.notes;}else notEl.style.display='none';
+  const slEl=document.getElementById('m-setlist-sec');
+  if(s.setlist&&Object.keys(s.setlist).length){slEl.style.display='';document.getElementById('m-setlist').innerHTML=Object.entries(s.setlist).map(([b,n])=>'<div class="setlist-modal-row"><div class="setlist-modal-band">'+b+'</div><div class="setlist-modal-note">'+n+'</div></div>').join('');}else slEl.style.display='none';
+  const attBtn=document.getElementById('m-attended-btn');
+  attBtn.style.display=s.upcoming?'':'none';
+  document.getElementById('m-edit-btn').onclick=()=>openEdit(id);
+  document.getElementById('m-del-btn').onclick=()=>del(id);
+  document.getElementById('modal').classList.add('on');
+}
+function closeModal(e){if(e.target===document.getElementById('modal'))closeModalDirect();}
+function closeModalDirect(){document.getElementById('modal').classList.remove('on');currentModalId=null;}
+
+// ── Edit modal ────────────────────────────────────────────────────────────
+function openEdit(id){
+  const s=shows.find(x=>x.id===id);if(!s)return;
+  editId=id;
+  document.getElementById('e-date').value=s.date;
+  document.getElementById('e-venue').value=s.venue;
+  document.getElementById('e-city').value=s.city||'';
+  document.getElementById('e-vtype').value=s.vtype||'';
+  document.getElementById('e-notes').value=s.notes||'';
+  document.getElementById('e-fest').checked=s.festival||false;
+  document.getElementById('e-upcoming').checked=s.upcoming||false;
+  eRating=s.rating||0;
+  eBands=[...s.bands];eTags=[...(s.tags||[])];
+  document.querySelectorAll('#e-stars .star').forEach(st=>st.classList.toggle('on',+st.dataset.v<=eRating));
+  drawTagsFor('e-bands-box',eBands,'ebinp','ebtag','ebtag-x');
+  drawTagsFor('e-tags-box',eTags,'etinp','egtag','egtag-x');
+  renderSetlistInputs('e',eBands,s.setlist||null);
+  closeModalDirect();
+  document.getElementById('edit-modal').classList.add('on');
+}
+
+function saveEdit(){
+  const ebVal=document.getElementById('ebinp').value.trim();
+  if(ebVal&&!eBands.includes(ebVal)){eBands.push(ebVal);document.getElementById('ebinp').value='';}
+  const date=document.getElementById('e-date').value;
+  const venue=document.getElementById('e-venue').value.trim();
+  if(!date||!venue||!eBands.length){toast('Fill in date, venue, and at least one band.');return;}
+  const idx=shows.findIndex(x=>x.id===editId);if(idx===-1)return;
+  const eSetlist=collectSetlist('e',eBands);
+  shows[idx]={...shows[idx],date,venue,city:document.getElementById('e-city').value.trim(),vtype:document.getElementById('e-vtype').value,bands:[...eBands],tags:[...eTags],rating:eRating,festival:document.getElementById('e-fest').checked,upcoming:document.getElementById('e-upcoming').checked,notes:document.getElementById('e-notes').value.trim(),setlist:eSetlist};
+  save();renderList();renderStats();renderGenreFilter();sync();
+  closeEditModalDirect();toast('Show updated! \u270F\uFE0F');
+}
+function closeEditModal(e){if(e.target===document.getElementById('edit-modal'))closeEditModalDirect();}
+function closeEditModalDirect(){document.getElementById('edit-modal').classList.remove('on');editId=null;}
+
+// ── Stats ──────────────────────────────────────────────────────────────────
+function populateStatsYears(){
+  const years=[...new Set(shows.map(s=>s.date.slice(0,4)))].sort();
+  ['stats-yr-from','stats-yr-to'].forEach((id,i)=>{
+    const sel=document.getElementById(id);const cur=sel.value;
+    sel.innerHTML='<option value="">'+(i===0?'From year':'To year')+'</option>'+years.map(y=>'<option value="'+y+'"'+(y===cur?' selected':'')+'>'+y+'</option>').join('');
+  });
+}
+
+function renderStats(){
+  const q=(document.getElementById('stats-srch').value||'').toLowerCase();
+  const yrFrom=document.getElementById('stats-yr-from').value;
+  const yrTo=document.getElementById('stats-yr-to').value;
+  const filtered=shows.filter(s=>{
+    if(q&&!s.bands.some(b=>b.toLowerCase().includes(q))&&!s.venue.toLowerCase().includes(q))return false;
+    const y=s.date.slice(0,4);
+    if(yrFrom&&y<yrFrom)return false;
+    if(yrTo&&y>yrTo)return false;
+    return true;
+  });
+  const isF=q||yrFrom||yrTo;
+  document.getElementById('s-shows').textContent=filtered.length+(isF?'/'+shows.length:'');
+  const bc={};filtered.forEach(s=>s.bands.forEach(b=>{bc[b]=(bc[b]||0)+1;}));
+  document.getElementById('s-bands').textContent=Object.keys(bc).length;
+  const vc={};filtered.forEach(s=>{vc[s.venue]=(vc[s.venue]||0)+1;});
+  document.getElementById('s-venues').textContent=Object.keys(vc).length;
+  const tb=Object.entries(bc).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  const tv=Object.entries(vc).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  const yc={};filtered.forEach(s=>{const y=s.date.slice(0,4);yc[y]=(yc[y]||0)+1;});
+  const ty=Object.entries(yc).sort((a,b)=>a[0].localeCompare(b[0]));
+  const gc={};filtered.forEach(s=>(s.tags||[]).forEach(t=>{gc[t]=(gc[t]||0)+1;}));
+  const tg=Object.entries(gc).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  bars(tb,tb[0]?.[1]||1,'st-bands');bars(tv,tv[0]?.[1]||1,'st-venues');
+  bars(ty,Math.max(...ty.map(x=>x[1]),1),'st-years');bars(tg,tg[0]?.[1]||1,'st-genres');
+}
+
+function bars(data,maxVal,el){document.getElementById(el).innerHTML=data.length?data.map(([l,c])=>'<div class="brow"><div class="blbl">'+l+'</div><div class="btrack"><div class="bfill" style="width:'+Math.round(c/maxVal*100)+'%"></div></div><div class="bcnt">'+c+'</div></div>').join(''):'<div style="color:#6a6660;font-size:12px;padding:0.4rem 0">No data yet.</div>';}
+
+// ── Milestones ─────────────────────────────────────────────────────────────
+function renderMilestones(){
+  const el=document.getElementById('milestones-list');
+  if(!shows.length){el.innerHTML='<div class="empty"><i class="ti ti-trophy"></i><p>Log some shows to unlock milestones.</p></div>';return;}
+  const ms=[];const n=shows.length;
+  const pastShows=shows.filter(s=>!s.upcoming);
+  const years=[...new Set(pastShows.map(s=>s.date.slice(0,4)))].sort();
+  const bc={};pastShows.forEach(s=>s.bands.forEach(b=>{bc[b]=(bc[b]||0)+1;}));
+  const top=Object.entries(bc).sort((a,b)=>b[1]-a[1]);
+  const vc={};pastShows.forEach(s=>{vc[s.venue]=(vc[s.venue]||0)+1;});
+  const topV=Object.entries(vc).sort((a,b)=>b[1]-a[1]);
+  const sorted=[...pastShows].sort((a,b)=>a.date.localeCompare(b.date));
+  const rated=pastShows.filter(s=>s.rating);
+  const avg=rated.length?rated.reduce((a,s)=>a+s.rating,0)/rated.length:0;
+  const fests=pastShows.filter(s=>s.festival);
+  const allBands=new Set(pastShows.flatMap(s=>s.bands));
+  const uniqueVenues=new Set(pastShows.map(s=>s.venue));
+  const upcomingShows=shows.filter(s=>s.upcoming);
+  const first=sorted[0];
+  if(first){const d=new Date(first.date+'T00:00:00');ms.push({icon:'🎸',text:'First show: '+first.bands[0]+' at '+first.venue,sub:d.toLocaleDateString('default',{year:'numeric',month:'long',day:'numeric'})});}
+  if(upcomingShows.length){const next=[...upcomingShows].sort((a,b)=>a.date.localeCompare(b.date))[0];const nd=new Date(next.date+'T00:00:00');ms.push({icon:'🎟️',text:upcomingShows.length+' upcoming show'+(upcomingShows.length>1?'s':''),sub:'Next: '+next.bands[0]+' — '+nd.toLocaleDateString('default',{month:'long',day:'numeric',year:'numeric'})});}
+  ms.push({icon:'🤘',text:pastShows.length+' shows attended',sub:years.length?years[0]+' – '+years[years.length-1]:'—'});
+  ms.push({icon:'🎤',text:allBands.size+' unique artists witnessed',sub:'across '+uniqueVenues.size+' venues'});
+  if(top.length)ms.push({icon:'👑',text:'Most loyal to: '+top[0][0],sub:'Seen '+top[0][1]+' times'+(top[1]?' · Runner up: '+top[1][0]+' ('+top[1][1]+'x)':'')});
+  if(topV.length)ms.push({icon:'🏠',text:'Home venue: '+topV[0][0],sub:topV[0][1]+' shows there'});
+  if(avg>0)ms.push({icon:'⭐',text:'Average rating: '+avg.toFixed(1)+' / 5',sub:'Based on '+rated.length+' rated shows'});
+  if(fests.length)ms.push({icon:'🔥',text:fests.length+' festival'+(fests.length>1?'s':''),sub:fests.map(s=>s.bands[0]).join(', ')});
+  const yc={};pastShows.forEach(s=>{const y=s.date.slice(0,4);yc[y]=(yc[y]||0)+1;});
+  const bestYear=Object.entries(yc).sort((a,b)=>b[1]-a[1])[0];
+  if(bestYear)ms.push({icon:'📅',text:'Best year: '+bestYear[0],sub:bestYear[1]+' shows'});
+  if(pastShows.length>=10)ms.push({icon:'🏅',text:'Veteran: 10+ shows',sub:'Top few percent of concert-goers'});
+  if(pastShows.length>=25)ms.push({icon:'💀',text:'Pit Regular: 25+ shows',sub:'The venue staff knows your face'});
+  if(pastShows.length>=50)ms.push({icon:'⚡',text:'Legends Only: 50+ shows',sub:'Most people can\'t keep up'});
+  if(allBands.size>=50)ms.push({icon:'🎵',text:'50+ unique artists seen',sub:'Wide and deep taste'});
+  if(uniqueVenues.size>=10)ms.push({icon:'🗺️',text:'10+ different venues',sub:'You go where the music is'});
+  el.innerHTML=ms.map(m=>'<div class="milestone"><div class="ms-icon">'+m.icon+'</div><div><div class="ms-text">'+m.text+'</div><div class="ms-sub">'+m.sub+'</div></div></div>').join('');
+}
+
+// ── Map ────────────────────────────────────────────────────────────────────
+function renderMap(){
+  const vc={};shows.filter(s=>!s.upcoming).forEach(s=>{if(!vc[s.venue])vc[s.venue]={count:0,city:s.city||''};vc[s.venue].count++;});
+  const sorted=Object.entries(vc).sort((a,b)=>b[1].count-a[1].count);
+  const el=document.getElementById('venue-map');
+  if(!sorted.length){el.innerHTML='<div class="empty" style="grid-column:span 2"><i class="ti ti-map"></i><p>No venues yet.</p></div>';return;}
+  el.innerHTML=sorted.map(([v,info])=>{const size=Math.min(18,8+info.count*2);return '<div class="venue-dot"><div class="vdot" style="width:'+size+'px;height:'+size+'px;opacity:'+Math.min(1,0.4+info.count*0.15)+'"></div><div style="overflow:hidden;min-width:0;"><div class="vname">'+v+'</div>'+(info.city?'<div style="font-size:10px;color:#e0dcd5;">'+info.city+'</div>':'')+'</div><div class="vcnt">'+info.count+'×</div></div>';}).join('');
+}
+
+// ── Wishlist ───────────────────────────────────────────────────────────────
+function addWish(){
+  const band=document.getElementById('w-band').value.trim();
+  if(!band){toast('Enter an artist or show name.');return;}
+  wishes.push({id:Date.now(),band,venue:document.getElementById('w-venue').value.trim(),date:document.getElementById('w-date').value});
+  saveWish();['w-band','w-venue','w-date'].forEach(id=>document.getElementById(id).value='');
+  renderWish();toast('Added to wishlist.');
+}
+function delWish(id){wishes=wishes.filter(w=>w.id!==id);saveWish();renderWish();}
+function promoteWish(id){
+  const w=wishes.find(x=>x.id===id);if(!w)return;
+  document.getElementById('f-venue').value=w.venue||'';
+  if(w.date)document.getElementById('f-date').value=w.date;
+  document.getElementById('binp').value=w.band;
+  delWish(id);go('add',document.querySelectorAll('.nav-btn')[0]);
+  toast('Moved to log form — fill in the rest!');
+}
+function renderWish(){
+  const el=document.getElementById('wish-list');
+  if(!wishes.length){el.innerHTML='<div class="empty"><i class="ti ti-bookmark"></i><p>No shows on your wishlist yet.</p></div>';return;}
+  el.innerHTML=wishes.map(w=>{
+    const dstr=w.date?new Date(w.date+'T00:00:00').toLocaleDateString('default',{month:'short',day:'numeric',year:'numeric'}):'Date TBD';
+    return '<div class="wish-card"><div><div class="wish-band">'+w.band+'</div>'+(w.venue?'<div class="wish-venue">'+w.venue+'</div>':'')+'<div class="wish-date">'+dstr+'</div></div>'+
+    '<div class="wish-actions"><button class="wish-btn go" onclick="promoteWish('+w.id+')"><i class="ti ti-check"></i> Went!</button><button class="wish-btn" onclick="delWish('+w.id+')" aria-label="Remove"><i class="ti ti-trash"></i></button></div></div>';
+  }).join('');
+}
+
+// ── Export ─────────────────────────────────────────────────────────────────
+function exportCSV(){
+  if(!shows.length){toast('No shows to export.');return;}
+  const rows=[['Date','Venue','City','Bands','Tags','Rating','Festival','Upcoming','Notes'],...shows.map(s=>[s.date,s.venue,s.city||'',s.bands.join('; '),(s.tags||[]).join('; '),s.rating||'',s.festival?'Yes':'No',s.upcoming?'Yes':'No',s.notes||''])];
+  const csv=rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n');
+  dl('pit-log.csv','text/csv',csv);toast('CSV exported!');
+}
+function exportJSON(){
+  if(!shows.length){toast('No shows to export.');return;}
+  dl('pit-log.json','application/json',JSON.stringify({shows,wishes},null,2));toast('JSON exported — save to iCloud Drive!');
+}
+function exportTXT(){
+  if(!shows.length){toast('No shows to export.');return;}
+  const s2=[...shows].sort((a,b)=>b.date.localeCompare(a.date));
+  const txt=s2.map(s=>{const d=new Date(s.date+'T00:00:00').toLocaleDateString('default',{year:'numeric',month:'long',day:'numeric'});return d+(s.upcoming?' [UPCOMING]':'')+'\n'+s.bands.join(' / ')+'\n'+s.venue+(s.city?', '+s.city:'')+(s.rating?'\nRating: '+'★'.repeat(s.rating):'')+(s.notes?'\n'+s.notes:'');}).join('\n\n---\n\n');
+  dl('pit-log.txt','text/plain',txt);toast('Text exported!');
+}
+function copyMarkdown(){
+  if(!shows.length){toast('No shows to export.');return;}
+  const s2=[...shows].sort((a,b)=>b.date.localeCompare(a.date));
+  const md='# My Concert History\n\n'+s2.map(s=>{const d=new Date(s.date+'T00:00:00').toLocaleDateString('default',{year:'numeric',month:'long',day:'numeric'});return '## '+s.bands[0]+(s.upcoming?' *(upcoming)*':'')+'\n**'+d+'** · '+s.venue+(s.city?', '+s.city:'')+(s.rating?'\n\nRating: '+'★'.repeat(s.rating):'')+(s.notes?'\n\n'+s.notes:'');}).join('\n\n---\n\n');
+  navigator.clipboard.writeText(md).then(()=>toast('Markdown copied!')).catch(()=>toast('Copy failed.'));
+}
+function dl(name,type,content){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.click();}
+
+// ── Import ─────────────────────────────────────────────────────────────────
+function switchImportTab(tab,btn){
+  document.querySelectorAll('.import-tab').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  document.querySelectorAll('.import-box-inner').forEach(b=>b.classList.remove('on'));
+  document.getElementById('import-'+tab).classList.add('on');
+}
+
+function importJSON(e){
+  const file=e.target.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    try{
+      const data=JSON.parse(ev.target.result);
+      if(!data.shows||!Array.isArray(data.shows))throw new Error('Invalid');
+      shows=data.shows;
+      if(data.wishes&&Array.isArray(data.wishes))wishes=data.wishes;
+      save();saveWish();sync();renderList();renderStats();renderGenreFilter();populateStatsYears();
+      toast(shows.length+' shows restored!');
+    }catch(err){toast('Import failed — use a valid pit-log.json file.');}
+  };
+  reader.readAsText(file);e.target.value='';
+}
+
+function loadSpreadsheet(e){
+  const file=e.target.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    try{
+      const data=new Uint8Array(ev.target.result);
+      const wb=XLSX.read(data,{type:'array',cellDates:true});
+      const ws=wb.Sheets[wb.SheetNames[0]];
+      const json=XLSX.utils.sheet_to_json(ws,{raw:false,dateNF:'yyyy-mm-dd'});
+      if(!json.length){toast('File appears empty.');return;}
+      xlRows=json;
+      const cols=Object.keys(json[0]);
+      const selIds=['xl-col-band','xl-col-date','xl-col-venue','xl-col-city','xl-col-notes','xl-col-rating'];
+      const optionals=['xl-col-city','xl-col-notes','xl-col-rating'];
+      selIds.forEach(selId=>{
+        const sel=document.getElementById(selId);const isOpt=optionals.includes(selId);
+        sel.innerHTML=(isOpt?'<option value="">(none)</option>':'')+cols.map(c=>'<option value="'+c+'">'+c+'</option>').join('');
+      });
+      function bestMatch(candidates){for(const c of candidates){const found=cols.find(col=>col.toLowerCase().includes(c.toLowerCase()));if(found)return found;}return cols[0];}
+      document.getElementById('xl-col-band').value=bestMatch(['band','artist','act']);
+      document.getElementById('xl-col-date').value=bestMatch(['date','when']);
+      document.getElementById('xl-col-venue').value=bestMatch(['venue','location','place']);
+      const cityCol=cols.find(c=>c.toLowerCase().includes('city'));if(cityCol)document.getElementById('xl-col-city').value=cityCol;
+      const notesCol=cols.find(c=>c.toLowerCase().includes('note'));if(notesCol)document.getElementById('xl-col-notes').value=notesCol;
+      const ratingCol=cols.find(c=>c.toLowerCase().includes('rating'));if(ratingCol)document.getElementById('xl-col-rating').value=ratingCol;
+      const sampleBand=String(json[0][document.getElementById('xl-col-band').value]||'');
+      document.getElementById('xl-band-format').value=sampleBand.includes(';')?'combined':'oneperrow';
+      if(cols.includes('Bands')){document.getElementById('xl-col-band').value='Bands';document.getElementById('xl-band-format').value='combined';}
+      document.getElementById('xl-col-map').style.display='';
+      const prev=document.getElementById('xl-preview');
+      prev.className='import-preview on';
+      prev.innerHTML='<strong style="color:#9a7acc;">'+json.length+' rows found</strong> · Columns: '+cols.join(', ')+'<br><br>'+json.slice(0,3).map(r=>Object.entries(r).map(([k,v])=>k+': '+v).join(' | ')).join('<br>')+'...';
+      document.getElementById('xl-confirm').className='import-confirm-btn on';
+    }catch(err){toast('Could not read file: '+err.message);}
+  };
+  reader.readAsArrayBuffer(file);e.target.value='';
+}
+
+function confirmSpreadsheetImport(){
+  if(!xlRows.length){toast('No data loaded.');return;}
+  const bandCol=document.getElementById('xl-col-band').value;
+  const dateCol=document.getElementById('xl-col-date').value;
+  const venueCol=document.getElementById('xl-col-venue').value;
+  const cityCol=document.getElementById('xl-col-city').value;
+  const notesCol=document.getElementById('xl-col-notes').value;
+  const ratingCol=document.getElementById('xl-col-rating').value;
+  const fmt=document.getElementById('xl-band-format').value;
+  const merge=document.getElementById('xl-merge').value==='merge';
+  let newShows=[];
+  if(fmt==='oneperrow'){
+    const groups={};
+    xlRows.forEach(row=>{
+      const date=parseDate(row[dateCol]||'');if(!date)return;
+      const venue=String(row[venueCol]||'').trim();if(!venue)return;
+      const key=date+'||'+venue;
+      if(!groups[key])groups[key]={date,venue,city:cityCol?String(row[cityCol]||'').trim():'',notes:notesCol?String(row[notesCol]||'').trim():'',rating:ratingCol?parseRating(row[ratingCol]):0,bands:[]};
+      const band=String(row[bandCol]||'').trim();
+      if(band&&!groups[key].bands.includes(band))groups[key].bands.push(band);
+    });
+    newShows=Object.values(groups).filter(s=>s.bands.length).map(s=>({id:Date.now()+Math.random(),tags:[],festival:false,upcoming:false,...s}));
+  } else {
+    xlRows.forEach(row=>{
+      const date=parseDate(row[dateCol]||'');if(!date)return;
+      const venue=String(row[venueCol]||'').trim();if(!venue)return;
+      const bandsRaw=String(row[bandCol]||'').trim();
+      const bs=bandsRaw.split(';').map(b=>b.trim()).filter(Boolean);if(!bs.length)return;
+      newShows.push({id:Date.now()+Math.random(),date,venue,city:cityCol?String(row[cityCol]||'').trim():'',bands:bs,tags:[],rating:ratingCol?parseRating(row[ratingCol]):0,festival:false,upcoming:false,notes:notesCol?String(row[notesCol]||'').trim():''});
+    });
+  }
+  if(!newShows.length){toast('No valid shows found — check column mapping.');return;}
+  if(merge){
+    const existing=new Set(shows.map(s=>s.date+'||'+s.venue+'||'+(s.bands[0]||'')));
+    const toAdd=newShows.filter(s=>!existing.has(s.date+'||'+s.venue+'||'+(s.bands[0]||'')));
+    shows=[...shows,...toAdd];toast(toAdd.length+' new shows merged!');
+  } else {
+    shows=newShows;toast(newShows.length+' shows imported!');
+  }
+  save();sync();renderList();renderStats();renderGenreFilter();populateStatsYears();
+  xlRows=[];document.getElementById('xl-preview').className='import-preview';document.getElementById('xl-confirm').className='import-confirm-btn';document.getElementById('xl-col-map').style.display='none';
+}
+
+function parseDate(raw){
+  if(!raw)return null;const s=String(raw).trim();
+  if(/^\d{4}-\d{2}-\d{2}$/.test(s))return s;
+  const d=new Date(s);
+  if(!isNaN(d)){const y=d.getFullYear();const m=String(d.getMonth()+1).padStart(2,'0');const day=String(d.getDate()).padStart(2,'0');return y+'-'+m+'-'+day;}
+  return null;
+}
+function parseRating(raw){const n=parseInt(raw);if(isNaN(n)||n<1||n>5)return 0;return n;}
+
+// ── Toast ───────────────────────────────────────────────────────────────────
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),3000);}
+
+load();
+</script>
+</body>
+</html>
